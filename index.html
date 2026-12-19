@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07070a" />
+  <title>《锁门之后的十五分钟》｜互动短剧体验版</title>
+  <style>
+    :root {
+      --bg-outer: #07070a;
+      --stage-radius: 26px;
+      --text-primary: #f7f4f1;
+      --text-muted: rgba(247, 244, 241, 0.58);
+      --border-hairline: rgba(255, 255, 255, 0.12);
+      --rose-top: rgba(196, 118, 126, 0.58);
+      --rose-bot: rgba(146, 76, 86, 0.64);
+      --rose-border: rgba(255, 214, 218, 0.56);
+      --amber-top: rgba(152, 126, 108, 0.54);
+      --amber-bot: rgba(102, 82, 70, 0.62);
+      --amber-border: rgba(245, 226, 206, 0.48);
+      --plum-top: rgba(102, 104, 136, 0.56);
+      --plum-bot: rgba(66, 68, 96, 0.64);
+      --plum-border: rgba(218, 222, 248, 0.48);
+      --circle-blue-a: #8bc2ff;
+      --circle-blue-b: #5da0f8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 25% 18%, rgba(168, 98, 108, 0.14), transparent 45%),
+        radial-gradient(circle at 78% 82%, rgba(88, 116, 168, 0.12), transparent 48%),
+        var(--bg-outer);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Apple SD Gothic Neo", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 9:16 Stage Container */
+    .phone-frame {
+      position: relative;
+      height: min(94dvh, 920px);
+      aspect-ratio: 9 / 16;
+      max-width: 100vw;
+      background: #000;
+      border-radius: var(--stage-radius);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        background: #000;
+      }
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        aspect-ratio: auto;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    /* Dual-Buffer Stacked Video Stage */
+    .video-stage {
+      position: absolute;
+      inset: 0;
+      background: #050507;
+      cursor: pointer;
+    }
+
+    .video-stage video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease;
+      background: #050507;
+    }
+
+    .video-stage video.is-active {
+      opacity: 1;
+      z-index: 2;
+    }
+
+    /* Subtle Cinema Gradient Scrims (keep face unobstructed) */
+    .scrim-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 110px;
+      background: linear-gradient(180deg, rgba(6, 6, 10, 0.68) 0%, rgba(6, 6, 10, 0.28) 55%, transparent 100%);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .scrim-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 220px;
+      background: linear-gradient(0deg, rgba(6, 6, 10, 0.78) 0%, rgba(6, 6, 10, 0.34) 55%, transparent 100%);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* Minimal Top Overlay Bar */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: calc(12px + var(--safe-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .top-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: none;
+      background: rgba(20, 20, 26, 0.26);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 255, 255, 0.9);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+
+    .top-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .top-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .top-title-group {
+      text-align: center;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .top-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-sub {
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Node Status Pill (flex child inside .choices-layer — guaranteed zero overlap!) */
+    .wait-hint {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      margin-bottom: 2px;
+      border-radius: 9999px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 245, 242, 0.92);
+      background: rgba(16, 14, 18, 0.48);
+      border: 1px solid rgba(255, 224, 222, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 280ms ease, transform 280ms ease;
+    }
+
+    .wait-hint.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .wait-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f0a6ae;
+      box-shadow: 0 0 8px rgba(240, 166, 174, 0.9);
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.9); opacity: 0.65; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    /* =======================================================
+       Signature Frosted Liquid-Glass Capsule Choice Buttons
+       Faithfully modeled after the user's reference aesthetic
+       ======================================================= */
+    .choices-layer {
+      position: absolute;
+      left: 50%;
+      bottom: calc(84px + var(--safe-bot));
+      transform: translateX(-50%);
+      width: 78%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      z-index: 22;
+      pointer-events: none;
+    }
+
+    .choices-layer.count-3 {
+      bottom: calc(78px + var(--safe-bot));
+      gap: 10px;
+    }
+
+    .choices-layer.is-open {
+      pointer-events: auto;
+    }
+
+    .glass-pill {
+      position: relative;
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 22px;
+      border-radius: 9999px;
+      border: 1.25px solid rgba(255, 255, 255, 0.45);
+      color: #fffbfa;
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      overflow: hidden;
+      backdrop-filter: blur(18px) saturate(148%);
+      -webkit-backdrop-filter: blur(18px) saturate(148%);
+      box-shadow:
+        inset 0 1.6px 1.2px rgba(255, 255, 255, 0.56),
+        inset 0 -1.8px 3px rgba(0, 0, 0, 0.32),
+        0 8px 26px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+      transition:
+        opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 180ms ease,
+        filter 180ms ease;
+    }
+
+    .choices-layer.count-3 .glass-pill {
+      min-height: 44px;
+      padding: 9px 18px;
+      font-size: 13.5px;
+    }
+
+    /* Pearlescent upper-half liquid gloss */
+    .glass-pill::before {
+      content: "";
+      position: absolute;
+      inset: 1px 3px 46% 3px;
+      border-radius: 9999px 9999px 48% 48%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 100%);
+      pointer-events: none;
+    }
+
+    /* Subtle shimmering light sweep on hover */
+    .glass-pill::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -65%;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-20deg);
+      pointer-events: none;
+      transition: left 550ms ease;
+    }
+
+    .glass-pill:hover::after {
+      left: 125%;
+    }
+
+    .glass-pill.is-shown {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .glass-pill.is-shown:hover {
+      filter: brightness(1.09);
+      transform: translateY(-1px) scale(1.015);
+      box-shadow:
+        inset 0 1.8px 1.5px rgba(255, 255, 255, 0.72),
+        inset 0 -1.8px 3px rgba(0, 0, 0, 0.28),
+        0 10px 30px rgba(0, 0, 0, 0.48),
+        0 0 18px rgba(242, 168, 176, 0.28);
+    }
+
+    .glass-pill.is-shown:active {
+      transform: scale(0.965);
+      filter: brightness(1.16);
+    }
+
+    .glass-pill.tone-rose {
+      background: linear-gradient(180deg, var(--rose-top) 0%, var(--rose-bot) 100%);
+      border-color: var(--rose-border);
+    }
+
+    .glass-pill.tone-amber {
+      background: linear-gradient(180deg, var(--amber-top) 0%, var(--amber-bot) 100%);
+      border-color: var(--amber-border);
+    }
+
+    .glass-pill.tone-plum {
+      background: linear-gradient(180deg, var(--plum-top) 0%, var(--plum-bot) 100%);
+      border-color: var(--plum-border);
+    }
+
+    .glass-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      opacity: 0.94;
+      position: relative;
+      z-index: 1;
+    }
+
+    .glass-label {
+      position: relative;
+      z-index: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Ripple Burst on Tap */
+    .ripple-ring {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.36);
+      transform: scale(0);
+      animation: rippleAnim 460ms ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* Minimal Cinema Bottom Transport Bar (mirrors reference screenshot) */
+    .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 8px 14px calc(12px + var(--safe-bot));
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .seek-wrap {
+      position: relative;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .seek-track {
+      position: relative;
+      width: 100%;
+      height: 2.5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+      overflow: visible;
+      transition: height 120ms ease;
+    }
+
+    .seek-wrap:hover .seek-track {
+      height: 4px;
+    }
+
+    .seek-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(226, 152, 160, 0.92), rgba(247, 214, 210, 0.96));
+      box-shadow: 0 0 8px rgba(235, 162, 170, 0.55);
+    }
+
+    .seek-fill.is-waiting {
+      width: 100% !important;
+      background: linear-gradient(90deg, rgba(226, 152, 160, 0.35), rgba(255, 224, 220, 0.85), rgba(226, 152, 160, 0.35));
+      background-size: 200% 100%;
+      animation: waitShimmer 2.1s linear infinite;
+    }
+
+    @keyframes waitShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .transport-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .transport-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.82);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* Signature luminous circular Play/Pause focal button */
+    .play-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: radial-gradient(circle at 32% 28%, var(--circle-blue-a) 0%, var(--circle-blue-b) 100%);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1.4px 1.2px rgba(255, 255, 255, 0.65),
+        0 4px 14px rgba(72, 146, 245, 0.45);
+      transition: transform 120ms ease, filter 140ms ease;
+    }
+
+    .play-circle-btn:hover {
+      filter: brightness(1.08);
+      transform: scale(1.04);
+    }
+
+    .play-circle-btn:active {
+      transform: scale(0.93);
+    }
+
+    .mini-pill {
+      padding: 4px 9px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(20, 20, 28, 0.34);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .mini-pill:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+
+    .time-readout {
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.62);
+      min-width: 34px;
+    }
+
+    /* Cover Screen Overlay */
+    .cover-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 36px 26px calc(52px + var(--safe-bot));
+      background:
+        linear-gradient(180deg, rgba(6, 6, 12, 0.18) 0%, rgba(6, 6, 12, 0.15) 40%, rgba(6, 6, 12, 0.82) 78%, rgba(6, 6, 12, 0.94) 100%),
+        url("media/poster.jpg") center / cover no-repeat;
+      transition: opacity 420ms ease, visibility 420ms ease;
+    }
+
+    .cover-screen.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .cover-badge {
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: rgba(255, 232, 232, 0.92);
+      border: 1px solid rgba(255, 214, 218, 0.32);
+      background: rgba(18, 12, 16, 0.44);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      margin-bottom: 14px;
+    }
+
+    .cover-title {
+      margin: 0;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fff;
+      text-align: center;
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .cover-kr {
+      margin: 6px 0 12px;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: rgba(245, 224, 222, 0.78);
+      text-align: center;
+    }
+
+    .cover-desc {
+      margin: 0 0 26px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.72);
+      text-align: center;
+      max-width: 290px;
+    }
+
+    .cover-cta {
+      width: 78%;
+      max-width: 270px;
+    }
+
+    /* Frosted Glass Drawer (Chapter Tree & Settings) */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 220ms ease, visibility 220ms ease;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 36;
+      padding: 18px 18px calc(22px + var(--safe-bot));
+      border-radius: 22px 22px 0 0;
+      background: rgba(20, 18, 24, 0.84);
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      transform: translateY(102%);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-panel.is-open {
+      transform: translateY(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+
+    .seg-btn.is-active {
+      background: linear-gradient(180deg, rgba(196, 118, 126, 0.5), rgba(146, 76, 86, 0.55));
+      border-color: rgba(255, 214, 218, 0.52);
+      color: #fff;
+    }
+
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .node-item {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .node-item:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .node-item.is-current {
+      border-color: rgba(255, 200, 206, 0.55);
+      background: rgba(196, 118, 126, 0.24);
+    }
+
+    .node-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .node-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.9);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .node-tag.is-wait {
+      background: rgba(240, 166, 174, 0.24);
+      color: #ffd9dd;
+    }
+
+    .node-status {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    /* Ending Teaser Modal (after W2 choice) */
+    .teaser-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 38;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(6, 6, 10, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 280ms ease, visibility 280ms ease;
+    }
+
+    .teaser-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .teaser-card {
+      width: 100%;
+      max-width: 320px;
+      padding: 24px 20px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(44, 34, 40, 0.86) 0%, rgba(20, 18, 24, 0.92) 100%);
+      border: 1px solid rgba(255, 222, 226, 0.34);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .teaser-chip {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: rgba(196, 118, 126, 0.28);
+      border: 1px solid rgba(255, 214, 218, 0.42);
+      color: #ffe3e6;
+    }
+
+    .teaser-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .teaser-body {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .teaser-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .teaser-actions .glass-pill {
+      opacity: 1;
+      transform: none;
+      min-height: 44px;
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" id="phoneFrame">
+    <!-- Dual-buffer stacked videos -->
+    <div class="video-stage" id="videoStage" title="点击暂停 / 继续">
+      <video id="vid-S0" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" preload="auto"></video>
+      <video id="vid-W1" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" preload="auto" loop></video>
+      <video id="vid-A1" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" preload="auto"></video>
+      <video id="vid-B1" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" preload="auto"></video>
+      <video id="vid-W2" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" preload="auto" loop></video>
+    </div>
+
+    <div class="scrim-top"></div>
+    <div class="scrim-bottom"></div>
+
+    <!-- Minimal Top Bar -->
+    <header class="top-bar">
+      <button class="top-icon-btn" id="btnHome" type="button" aria-label="返回封面">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+      <div class="top-title-group">
+        <div class="top-title">《锁门之后的十五分钟》</div>
+        <div class="top-sub" id="nodeSubLabel">28F · 首尔雨夜 · 互动体验版</div>
+      </div>
+      <button class="top-icon-btn" id="btnMenu" type="button" aria-label="菜单与章节">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5.5" cy="12" r="1.75"/>
+          <circle cx="12" cy="12" r="1.75"/>
+          <circle cx="18.5" cy="12" r="1.75"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Frosted Liquid-Glass Choice Capsule Layer (includes hint inside flex stack) -->
+    <div class="choices-layer" id="choicesLayer" aria-live="polite"></div>
+
+    <!-- Minimal Cinema Bottom Transport Bar -->
+    <footer class="bottom-bar">
+      <div class="seek-wrap" id="seekWrap" aria-label="播放进度">
+        <div class="seek-track">
+          <div class="seek-fill" id="seekFill"></div>
+        </div>
+      </div>
+      <div class="transport-row">
+        <div class="transport-left">
+          <button class="ctrl-btn" id="btnPrev" type="button" title="重播本段">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="4.5" y="5" width="2.2" height="14" rx="1"/>
+              <path d="M19 5.8v12.4a.8.8 0 0 1-1.26.65L9.1 12.65a.8.8 0 0 1 0-1.3l8.64-6.2A.8.8 0 0 1 19 5.8z"/>
+            </svg>
+          </button>
+          <button class="play-circle-btn" id="btnPlayPause" type="button" aria-label="播放或暂停">
+            <svg id="iconPause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.4"/>
+              <rect x="13.5" y="5" width="4" height="14" rx="1.4"/>
+            </svg>
+            <svg id="iconPlay" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display:none; margin-left:2px;">
+              <path d="M7.5 5.3v13.4a.9.9 0 0 0 1.4.75l10.3-6.7a.9.9 0 0 0 0-1.5L8.9 4.55a.9.9 0 0 0-1.4.75z"/>
+            </svg>
+          </button>
+          <button class="ctrl-btn" id="btnNext" type="button" title="跳过至下一抉择点">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="17.3" y="5" width="2.2" height="14" rx="1"/>
+              <path d="M5 5.8v12.4a.8.8 0 0 0 1.26.65l8.64-6.2a.8.8 0 0 0 0-1.3L6.26 5.15A.8.8 0 0 0 5 5.8z"/>
+            </svg>
+          </button>
+          <span class="time-readout" id="timeReadout">00:00</span>
+        </div>
+
+        <div class="transport-right">
+          <button class="mini-pill" id="btnSubToggle" type="button">双语</button>
+          <button class="ctrl-btn" id="btnMute" type="button" aria-label="静音切换" title="声音开关">
+            <svg id="iconVolOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.6 5.8a8.5 8.5 0 0 1 0 12.4"/>
+            </svg>
+            <svg id="iconVolOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M22 9l-6 6M16 9l6 6"/>
+            </svg>
+          </button>
+          <button class="mini-pill" id="btnTree" type="button">剧情树</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Start Cover Screen -->
+    <section class="cover-screen" id="coverScreen">
+      <div class="cover-badge">试玩版 · S0 → W1 → A1 / B1 → W2</div>
+      <h1 class="cover-title">锁门之后的十五分钟</h1>
+      <div class="cover-kr">열쇠를 잠근 뒤 15분</div>
+      <p class="cover-desc">暴雨夜的 28 层建筑事务所只剩你们两个人。<br/>门反锁了——你只有十分钟做决定。</p>
+      <button class="glass-pill tone-rose is-shown cover-cta" id="btnStart" type="button">
+        <span class="glass-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </span>
+        <span class="glass-label">开始体验</span>
+      </button>
+    </section>
+
+    <!-- Round 2 Teaser Modal -->
+    <div class="teaser-modal" id="teaserModal" role="dialog" aria-modal="true">
+      <div class="teaser-card">
+        <span class="teaser-chip" id="teaserChip">第二轮已解锁</span>
+        <h2 class="teaser-title" id="teaserTitle">A2 · 镜头外的温度</h2>
+        <p class="teaser-body" id="teaserBody"></p>
+        <div class="teaser-actions">
+          <button class="glass-pill tone-rose" id="btnBackW1" type="button">
+            <span class="glass-label">回到 W1 体验另一条路线</span>
+          </button>
+          <button class="glass-pill tone-amber" id="btnRestartS0" type="button">
+            <span class="glass-label">从头重播开场 S0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings & Chapter Tree Bottom Drawer -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <section class="drawer-panel" id="drawerPanel" aria-label="字幕与章节跳转">
+      <div class="drawer-head">
+        <div class="drawer-title">字幕与章节导航</div>
+        <button class="top-icon-btn" id="btnDrawerClose" type="button" aria-label="关闭菜单" style="width:28px;height:28px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="toggle-row">
+        <button class="seg-btn is-active" id="segSub" type="button">中韩双语字幕</button>
+        <button class="seg-btn" id="segClean" type="button">无字幕纯净版</button>
+      </div>
+
+      <div class="node-list" id="nodeList"></div>
+    </section>
+  </div>
+
+  <script>
+    const ICONS = {
+      heart: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      dash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 12h12"/></svg>`,
+      spark: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg>`
+    };
+
+    const STORY = {
+      S0: {
+        id: 'S0',
+        title: '咔嗒，锁上了',
+        subtitle: 'S0 · 开场正片',
+        isWait: false,
+        srcSub: 'media/S0_sub.mp4',
+        srcClean: 'media/S0_clean.mp4',
+        next: 'W1',
+        preload: ['W1']
+      },
+      W1: {
+        id: 'W1',
+        title: '黑丝邀约（等待抉择）',
+        subtitle: 'W1 · 第 1 次抉择',
+        isWait: true,
+        srcSub: 'media/W1_clean.mp4',
+        srcClean: 'media/W1_clean.mp4',
+        preload: ['A1', 'B1'],
+        choices: [
+          { label: '帮她揉揉黑丝脚踝', tone: 'rose', icon: 'heart', target: 'A1' },
+          { label: '拉住手腕，让她坐过来', tone: 'amber', icon: 'dash', target: 'B1' }
+        ]
+      },
+      A1: {
+        id: 'A1',
+        title: '黑丝下的温度',
+        subtitle: 'A1 · 揉脚踝线',
+        isWait: false,
+        srcSub: 'media/A1_sub.mp4',
+        srcClean: 'media/A1_clean.mp4',
+        next: 'W2',
+        preload: ['W2']
+      },
+      B1: {
+        id: 'B1',
+        title: '越界零距离',
+        subtitle: 'B1 · 拉过来线',
+        isWait: false,
+        srcSub: 'media/B1_sub.mp4',
+        srcClean: 'media/B1_clean.mp4',
+        next: 'W2',
+        preload: ['W2']
+      },
+      W2: {
+        id: 'W2',
+        title: '视频死角（来电抉择）',
+        subtitle: 'W2 · 第 2 次抉择',
+        isWait: true,
+        srcSub: 'media/W2_clean.mp4',
+        srcClean: 'media/W2_clean.mp4',
+        preload: [],
+        choices: [
+          { label: '扣住腰侧：就在这儿接', tone: 'rose', icon: 'heart', teaserKey: 'A2' },
+          { label: '替她接通，轻捏后颈耳垂', tone: 'amber', icon: 'spark', teaserKey: 'B2' },
+          { label: '推开半步，让她正经接', tone: 'plum', icon: 'dash', teaserKey: 'C2' }
+        ]
+      }
+    };
+
+    const TEASERS = {
+      A2: {
+        chip: '第二轮 · 选 A 已解锁',
+        title: 'A2 · 镜头外的温度',
+        body: '她对着手机温柔叫“老公”，镜头死角下黑丝长腿却轻蹭你膝侧、十指紧扣按在腰边无声说“别出声”——直到老公突然坐电梯上 28 楼。本轮试玩样品到此为止，第二轮制作完成后将无缝接入！'
+      },
+      B2: {
+        chip: '第二轮 · 选 B 已解锁',
+        title: 'B2 · 差一点就穿帮',
+        body: '你越过她按下接通，指尖顺势轻捏她敏感后颈与耳垂，她咬唇硬忍娇喘、耳根泛红强撑对老公谎称空调太冷，在死角里攥住你手腕求饶……本轮试玩样品到此为止，第二轮制作完成后将无缝接入！'
+      },
+      C2: {
+        chip: '第二轮 · 选 C 已解锁',
+        title: 'C2 · 你躲，她就更疯',
+        body: '你推开半步装正经，她反手把手机朝你偏转十度，在死角慢条斯理弯腰拾鞋推到你脚边，对着老公双关挑衅你胆子小……本轮试玩样品到此为止，第二轮制作完成后将无缝接入！'
+      }
+    };
+
+    const NODE_ORDER = ['S0', 'W1', 'A1', 'B1', 'W2'];
+    const videos = {};
+    let currentNodeId = 'S0';
+    let subMode = 'sub'; // 'sub' | 'clean'
+    let isMuted = false;
+    let started = false;
+    const visited = new Set();
+
+    // DOM refs
+    const coverScreen = document.getElementById('coverScreen');
+    const choicesLayer = document.getElementById('choicesLayer');
+    const nodeSubLabel = document.getElementById('nodeSubLabel');
+    const seekFill = document.getElementById('seekFill');
+    const seekWrap = document.getElementById('seekWrap');
+    const timeReadout = document.getElementById('timeReadout');
+    const iconPause = document.getElementById('iconPause');
+    const iconPlay = document.getElementById('iconPlay');
+    const iconVolOn = document.getElementById('iconVolOn');
+    const iconVolOff = document.getElementById('iconVolOff');
+    const btnSubToggle = document.getElementById('btnSubToggle');
+    const segSub = document.getElementById('segSub');
+    const segClean = document.getElementById('segClean');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const drawerPanel = document.getElementById('drawerPanel');
+    const nodeList = document.getElementById('nodeList');
+    const teaserModal = document.getElementById('teaserModal');
+    const teaserChip = document.getElementById('teaserChip');
+    const teaserTitle = document.getElementById('teaserTitle');
+    const teaserBody = document.getElementById('teaserBody');
+
+    function srcFor(nodeId) {
+      const n = STORY[nodeId];
+      return subMode === 'sub' ? n.srcSub : n.srcClean;
+    }
+
+    // Bind video pool events
+    NODE_ORDER.forEach(id => {
+      const v = document.getElementById(`vid-${id}`);
+      videos[id] = v;
+      v.src = srcFor(id);
+
+      v.addEventListener('timeupdate', () => {
+        if (currentNodeId !== id || STORY[id].isWait) return;
+        const dur = v.duration || 1;
+        const pct = Math.min(100, (v.currentTime / dur) * 100);
+        seekFill.style.width = `${pct.toFixed(2)}%`;
+        timeReadout.textContent = formatTime(v.currentTime);
+      });
+
+      v.addEventListener('ended', () => {
+        if (currentNodeId !== id) return;
+        const nextId = STORY[id].next;
+        if (nextId) playNode(nextId, { fromStart: true });
+      });
+
+      v.addEventListener('play', () => {
+        if (currentNodeId === id) updatePlayIcon(true);
+      });
+
+      v.addEventListener('pause', () => {
+        if (currentNodeId === id) updatePlayIcon(false);
+      });
+    });
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updatePlayIcon(isPlaying) {
+      iconPause.style.display = isPlaying ? 'block' : 'none';
+      iconPlay.style.display = isPlaying ? 'none' : 'block';
+    }
+
+    function updateMuteUI() {
+      iconVolOn.style.display = isMuted ? 'none' : 'block';
+      iconVolOff.style.display = isMuted ? 'block' : 'none';
+      NODE_ORDER.forEach(id => {
+        videos[id].muted = isMuted;
+      });
+    }
+
+    function renderChoices(node) {
+      choicesLayer.innerHTML = '';
+      if (!node.isWait || !node.choices) {
+        choicesLayer.className = 'choices-layer';
+        return;
+      }
+
+      choicesLayer.className = `choices-layer is-open ${node.choices.length === 3 ? 'count-3' : ''}`;
+
+      const hint = document.createElement('div');
+      hint.className = 'wait-hint is-visible';
+      hint.innerHTML = `<span class="wait-dot"></span><span>等待你的选择</span>`;
+      choicesLayer.appendChild(hint);
+
+      node.choices.forEach((c, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `glass-pill tone-${c.tone}`;
+        btn.innerHTML = `
+          <span class="glass-icon">${ICONS[c.icon] || ''}</span>
+          <span class="glass-label">${c.label}</span>
+        `;
+        btn.addEventListener('click', (e) => {
+          spawnRipple(btn, e);
+          setTimeout(() => {
+            if (c.target) {
+              playNode(c.target, { fromStart: true });
+            } else if (c.teaserKey) {
+              openTeaser(c.teaserKey);
+            }
+          }, 140);
+        });
+        choicesLayer.appendChild(btn);
+        setTimeout(() => btn.classList.add('is-shown'), 55 + idx * 90);
+      });
+    }
+
+    function spawnRipple(el, event) {
+      const rect = el.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 0.55;
+      const ring = document.createElement('span');
+      ring.className = 'ripple-ring';
+      ring.style.width = `${size}px`;
+      ring.style.height = `${size}px`;
+      ring.style.left = `${(event.clientX ? event.clientX - rect.left : rect.width / 2) - size / 2}px`;
+      ring.style.top = `${(event.clientY ? event.clientY - rect.top : rect.height / 2) - size / 2}px`;
+      el.appendChild(ring);
+      setTimeout(() => ring.remove(), 480);
+    }
+
+    function preloadTargets(ids) {
+      (ids || []).forEach(id => {
+        const v = videos[id];
+        if (!v) return;
+        const desired = srcFor(id);
+        if (!v.src.endsWith(desired)) {
+          v.src = desired;
+        }
+        v.preload = 'auto';
+        if (v.readyState < 2) v.load();
+      });
+    }
+
+    function playNode(id, { fromStart = true } = {}) {
+      const prevId = currentNodeId;
+      currentNodeId = id;
+      visited.add(id);
+      const node = STORY[id];
+
+      nodeSubLabel.textContent = node.subtitle;
+      closeTeaser();
+
+      // Update seek bar wait state
+      if (node.isWait) {
+        seekFill.classList.add('is-waiting');
+        timeReadout.textContent = 'LOOP';
+      } else {
+        seekFill.classList.remove('is-waiting');
+        if (fromStart) {
+          seekFill.style.width = '0%';
+          timeReadout.textContent = '00:00';
+        }
+      }
+
+      const nextVid = videos[id];
+      const desired = srcFor(id);
+      if (!nextVid.src.endsWith(desired)) {
+        nextVid.src = desired;
+        nextVid.load();
+      }
+      nextVid.muted = isMuted;
+      if (fromStart) {
+        try { nextVid.currentTime = 0; } catch (_) {}
+      }
+
+      // Crossfade active video
+      nextVid.classList.add('is-active');
+      const playPromise = nextVid.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          updatePlayIcon(false);
+        });
+      }
+
+      if (prevId && prevId !== id && videos[prevId]) {
+        const oldVid = videos[prevId];
+        setTimeout(() => {
+          if (currentNodeId !== prevId) {
+            oldVid.classList.remove('is-active');
+            oldVid.pause();
+          }
+        }, 160);
+      } else {
+        NODE_ORDER.forEach(otherId => {
+          if (otherId !== id) {
+            videos[otherId].classList.remove('is-active');
+            videos[otherId].pause();
+          }
+        });
+      }
+
+      renderChoices(node);
+      preloadTargets(node.preload);
+      renderNodeList();
+    }
+
+    function switchSubMode(nextMode) {
+      if (subMode === nextMode) return;
+      subMode = nextMode;
+      btnSubToggle.textContent = subMode === 'sub' ? '双语' : '纯净';
+      segSub.classList.toggle('is-active', subMode === 'sub');
+      segClean.classList.toggle('is-active', subMode === 'clean');
+
+      NODE_ORDER.forEach(id => {
+        const v = videos[id];
+        const desired = srcFor(id);
+        if (v.src.endsWith(desired)) return;
+        const isCurr = (id === currentNodeId && started);
+        const savedTime = isCurr ? v.currentTime : 0;
+        const wasPlaying = isCurr ? !v.paused : false;
+        v.src = desired;
+        v.load();
+        if (isCurr) {
+          v.addEventListener('loadedmetadata', function restore() {
+            v.removeEventListener('loadedmetadata', restore);
+            try { v.currentTime = Math.min(savedTime, v.duration || savedTime); } catch (_) {}
+            if (wasPlaying) v.play().catch(() => {});
+          });
+        }
+      });
+    }
+
+    function openTeaser(key) {
+      const t = TEASERS[key];
+      if (!t) return;
+      teaserChip.textContent = t.chip;
+      teaserTitle.textContent = t.title;
+      teaserBody.textContent = t.body;
+      teaserModal.classList.add('is-open');
+    }
+
+    function closeTeaser() {
+      teaserModal.classList.remove('is-open');
+    }
+
+    function renderNodeList() {
+      nodeList.innerHTML = NODE_ORDER.map(id => {
+        const n = STORY[id];
+        const isCurr = started && currentNodeId === id;
+        const statusText = isCurr ? '播放中' : (visited.has(id) ? '已解锁' : '点击跳转');
+        return `
+          <button class="node-item ${isCurr ? 'is-current' : ''}" type="button" data-jump="${id}">
+            <span class="node-item-meta">
+              <span class="node-tag ${n.isWait ? 'is-wait' : ''}">${id}</span>
+              <span>${n.title}</span>
+            </span>
+            <span class="node-status">${statusText}</span>
+          </button>
+        `;
+      }).join('');
+
+      nodeList.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-jump');
+          started = true;
+          coverScreen.classList.add('is-hidden');
+          closeDrawer();
+          playNode(targetId, { fromStart: true });
+        });
+      });
+    }
+
+    function openDrawer() {
+      renderNodeList();
+      drawerBackdrop.classList.add('is-open');
+      drawerPanel.classList.add('is-open');
+    }
+
+    function closeDrawer() {
+      drawerBackdrop.classList.remove('is-open');
+      drawerPanel.classList.remove('is-open');
+    }
+
+    function togglePlayPause() {
+      if (!started) return;
+      const v = videos[currentNodeId];
+      if (!v) return;
+      if (v.paused) v.play().catch(() => {});
+      else v.pause();
+    }
+
+    function primeAllVideos() {
+      // Unlock all video elements under the user's first tap so iOS Safari/WeChat allow seamless auto-advance
+      NODE_ORDER.forEach(id => {
+        if (id === 'S0') return;
+        const v = videos[id];
+        if (!v) return;
+        try {
+          v.muted = true;
+          const p = v.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (currentNodeId !== id) {
+                v.pause();
+                try { v.currentTime = 0; } catch (_) {}
+              }
+              v.muted = isMuted;
+            }).catch(() => {
+              v.muted = isMuted;
+            });
+          } else {
+            v.pause();
+            v.muted = isMuted;
+          }
+        } catch (_) {
+          v.muted = isMuted;
+        }
+      });
+    }
+
+    // Event bindings
+    document.getElementById('btnStart').addEventListener('click', (e) => {
+      spawnRipple(e.currentTarget, e);
+      started = true;
+      coverScreen.classList.add('is-hidden');
+      primeAllVideos();
+      playNode('S0', { fromStart: true });
+    });
+
+    document.getElementById('btnHome').addEventListener('click', () => {
+      NODE_ORDER.forEach(id => videos[id].pause());
+      closeTeaser();
+      closeDrawer();
+      coverScreen.classList.remove('is-hidden');
+      started = false;
+    });
+
+    document.getElementById('videoStage').addEventListener('click', () => {
+      if (!STORY[currentNodeId].isWait) togglePlayPause();
+    });
+
+    document.getElementById('btnPlayPause').addEventListener('click', togglePlayPause);
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+      if (!started) return;
+      playNode(currentNodeId, { fromStart: true });
+    });
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+      if (!started) return;
+      const node = STORY[currentNodeId];
+      if (node.next) {
+        playNode(node.next, { fromStart: true });
+      } else if (currentNodeId === 'W1') {
+        playNode('A1', { fromStart: true });
+      } else if (currentNodeId === 'W2') {
+        openTeaser('A2');
+      }
+    });
+
+    seekWrap.addEventListener('click', (e) => {
+      if (!started || STORY[currentNodeId].isWait) return;
+      const v = videos[currentNodeId];
+      if (!v || !v.duration) return;
+      const rect = seekWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      v.currentTime = ratio * v.duration;
+    });
+
+    btnSubToggle.addEventListener('click', () => {
+      switchSubMode(subMode === 'sub' ? 'clean' : 'sub');
+    });
+    segSub.addEventListener('click', () => switchSubMode('sub'));
+    segClean.addEventListener('click', () => switchSubMode('clean'));
+
+    document.getElementById('btnMute').addEventListener('click', () => {
+      isMuted = !isMuted;
+      updateMuteUI();
+    });
+
+    document.getElementById('btnMenu').addEventListener('click', openDrawer);
+    document.getElementById('btnTree').addEventListener('click', openDrawer);
+    document.getElementById('btnDrawerClose').addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    document.getElementById('btnBackW1').addEventListener('click', () => playNode('W1', { fromStart: true }));
+    document.getElementById('btnRestartS0').addEventListener('click', () => playNode('S0', { fromStart: true }));
+
+    // Initial render
+    renderNodeList();
+    updateMuteUI();
+  </script>
+</body>
+</html>
